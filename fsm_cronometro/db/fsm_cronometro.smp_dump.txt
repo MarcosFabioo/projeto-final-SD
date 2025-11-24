@@ -1,0 +1,6 @@
+
+State Machine - |fsm_cronometro|state_reg
+Name state_reg.PAUSE state_reg.RUN state_reg.IDLE 
+state_reg.IDLE 0 0 0 
+state_reg.RUN 0 1 1 
+state_reg.PAUSE 1 0 1 

@@ -1,0 +1,146 @@
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity top_cronometro is
+    port (
+        CLOCK_50 : in  std_logic;
+        KEY0     : in  std_logic;   -- Start/Stop (ativo em 0 na DE2)
+        KEY1     : in  std_logic;   -- Reset (ativo em 0 na DE2)
+
+        HEX0     : out std_logic_vector(6 downto 0);
+        HEX1     : out std_logic_vector(6 downto 0);
+        HEX2     : out std_logic_vector(6 downto 0);
+        HEX3     : out std_logic_vector(6 downto 0);
+
+        LEDG     : out std_logic_vector(3 downto 0)  -- opcional
+    );
+end entity top_cronometro;
+
+architecture rtl of top_cronometro is
+
+    -- sinais de reset normalizado (ativo em 0) e inversões
+    signal reset_n       : std_logic;
+    signal key0_sync     : std_logic;
+    signal start_pulse   : std_logic;
+    signal tick_1Hz      : std_logic;
+
+    -- sinais do contador
+    signal mm_tens_s  : std_logic_vector(3 downto 0);
+    signal mm_units_s : std_logic_vector(3 downto 0);
+    signal ss_tens_s  : std_logic_vector(3 downto 0);
+    signal ss_units_s : std_logic_vector(3 downto 0);
+    signal max_reached_s : std_logic;
+
+    -- sinais FSM
+    signal enable_count_s : std_logic;
+    signal clear_time_s   : std_logic;
+    signal state_debug_s  : std_logic_vector(1 downto 0);
+
+begin
+
+    --------------------------------------------------------------------
+    -- NORMALIZAÇÃO DE RESET (DE2: KEY1 é ativo em 0; aqui vou supor reset_n = KEY1)
+    --------------------------------------------------------------------
+    reset_n <= KEY1; -- se KEY1 = 0, reset ativo
+
+    --------------------------------------------------------------------
+    -- DIVISOR DE CLOCK 50 MHz -> 1 Hz
+    --------------------------------------------------------------------
+    u_clkdiv: entity work.clock_divider
+        generic map (
+            G_DIVISOR => 50000000  -- para hardware real; para simulação, use menor
+        )
+        port map (
+            clk     => CLOCK_50,
+            reset_n => reset_n,
+            tick    => tick_1Hz
+        );
+
+    --------------------------------------------------------------------
+    -- EDGE DETECTOR DO START/STOP (KEY0)
+    -- KEY0 na DE2 é ativo em 0. Você pode inverter:
+    --------------------------------------------------------------------
+    key0_sync <= not KEY0; -- agora '1' quando pressionado
+
+    u_edge: entity work.edge_detector
+        port map (
+            clk       => CLOCK_50,
+            reset_n   => reset_n,
+            btn_in    => key0_sync,
+            pulse_out => start_pulse
+        );
+
+    --------------------------------------------------------------------
+    -- CONTADOR BCD mm:ss (clockado pelo tick_1Hz via enable_count_s)
+    -- Aqui há 2 opções: ou você usa tick_1Hz como clock, ou como enable.
+    -- Vou usar tick_1Hz como "enable" num processo que ainda clocka em CLOCK_50.
+    -- Neste esqueleto simples, vou assumir que o contador é clockado em CLOCK_50
+    -- e habilitado com tick_1Hz E enable_count_s (dentro do próprio módulo).
+    --------------------------------------------------------------------
+
+    u_cnt: entity work.bcd_counter_mm_ss
+        port map (
+            clk        => CLOCK_50,     -- ou tick_1Hz, se você adaptar a lógica
+            reset_n    => reset_n,
+            enable     => tick_1Hz and enable_count_s,
+            clear      => clear_time_s,
+            mm_tens    => mm_tens_s,
+            mm_units   => mm_units_s,
+            ss_tens    => ss_tens_s,
+            ss_units   => ss_units_s,
+            max_reached=> max_reached_s
+        );
+
+    --------------------------------------------------------------------
+    -- FSM DE CONTROLE
+    --------------------------------------------------------------------
+
+    u_fsm: entity work.fsm_cronometro
+        port map (
+            clk         => CLOCK_50,
+            reset_n     => reset_n,
+            start_pulse => start_pulse,
+            reset_btn   => not KEY1,         -- KEY1 pressionado = reset = 1
+            max_reached => max_reached_s,
+
+            enable_count => enable_count_s,
+            clear_time   => clear_time_s,
+            state_debug  => state_debug_s
+        );
+
+    --------------------------------------------------------------------
+    -- CONVERSÃO BCD -> 7 SEGMENTOS PARA CADA DIGITO
+    --------------------------------------------------------------------
+
+    u_hex0: entity work.bcd_to_7seg
+        port map (
+            bcd => ss_units_s,
+            seg => HEX0
+        );
+
+    u_hex1: entity work.bcd_to_7seg
+        port map (
+            bcd => ss_tens_s,
+            seg => HEX1
+        );
+
+    u_hex2: entity work.bcd_to_7seg
+        port map (
+            bcd => mm_units_s,
+            seg => HEX2
+        );
+
+    u_hex3: entity work.bcd_to_7seg
+        port map (
+            bcd => mm_tens_s,
+            seg => HEX3
+        );
+
+    --------------------------------------------------------------------
+    -- LEDS PARA DEBUG (opcional)
+    --------------------------------------------------------------------
+    LEDG(1 downto 0) <= state_debug_s;
+    LEDG(2) <= enable_count_s;
+    LEDG(3) <= max_reached_s;
+
+end architecture rtl;

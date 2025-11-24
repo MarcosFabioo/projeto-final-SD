@@ -1,0 +1,9 @@
+|edge_detector
+clk => btn_sync_1.CLK
+clk => btn_sync_0.CLK
+reset_n => btn_sync_1.PRESET
+reset_n => btn_sync_0.PRESET
+btn_in => btn_sync_0.DATAIN
+pulse_out <= pulse_out.DB_MAX_OUTPUT_PORT_TYPE
+
+

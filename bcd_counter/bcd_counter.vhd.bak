@@ -1,0 +1,110 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity bcd_counter_mm_ss is
+    port (
+        clk        : in  std_logic;
+        reset_n    : in  std_logic;
+        enable     : in  std_logic;  -- habilita incremento de 1 segundo
+        clear      : in  std_logic;  -- zera tempo para 00:00
+
+        mm_tens    : out std_logic_vector(3 downto 0); -- dezena de minuto (0–5)
+        mm_units   : out std_logic_vector(3 downto 0); -- unidade de minuto (0–9)
+        ss_tens    : out std_logic_vector(3 downto 0); -- dezena de segundo (0–5)
+        ss_units   : out std_logic_vector(3 downto 0); -- unidade de segundo (0–9)
+
+        max_reached: out std_logic  -- =1 quando estiver em 59:59
+    );
+end entity bcd_counter_mm_ss;
+
+architecture rtl of bcd_counter_mm_ss is
+
+    signal r_mm_tens  : unsigned(3 downto 0) := (others => '0');
+    signal r_mm_units : unsigned(3 downto 0) := (others => '0');
+    signal r_ss_tens  : unsigned(3 downto 0) := (others => '0');
+    signal r_ss_units : unsigned(3 downto 0) := (others => '0');
+
+begin
+
+    process(clk, reset_n)
+        variable is_max : boolean;
+    begin
+        if reset_n = '0' then
+            r_mm_tens  <= (others => '0');
+            r_mm_units <= (others => '0');
+            r_ss_tens  <= (others => '0');
+            r_ss_units <= (others => '0');
+
+        elsif rising_edge(clk) then
+
+            -- Zera tempo quando clear = '1'
+            if clear = '1' then
+                r_mm_tens  <= (others => '0');
+                r_mm_units <= (others => '0');
+                r_ss_tens  <= (others => '0');
+                r_ss_units <= (others => '0');
+
+            -- Incrementa apenas se enable = 1
+            elsif enable = '1' then
+
+                -- Verifica se já está em 59:59 (saturação)
+                is_max := (r_mm_tens  = to_unsigned(5, 4) and
+                           r_mm_units = to_unsigned(9, 4) and
+                           r_ss_tens  = to_unsigned(5, 4) and
+                           r_ss_units = to_unsigned(9, 4));
+
+                if not is_max then
+                    -- Incremento BCD em cascata: ss_units -> ss_tens -> mm_units -> mm_tens
+
+                    -- 1) Unidade de segundos (0–9)
+                    if r_ss_units = to_unsigned(9, 4) then
+                        r_ss_units <= (others => '0');
+
+                        -- 2) Dezena de segundos (0–5)
+                        if r_ss_tens = to_unsigned(5, 4) then
+                            r_ss_tens <= (others => '0');
+
+                            -- 3) Unidade de minutos (0–9)
+                            if r_mm_units = to_unsigned(9, 4) then
+                                r_mm_units <= (others => '0');
+
+                                -- 4) Dezena de minutos (0–5)
+                                -- Aqui não deixamos passar de 5, porque 'is_max' já tratou o caso 59:59.
+                                if r_mm_tens < to_unsigned(5, 4) then
+                                    r_mm_tens <= r_mm_tens + 1;
+                                end if;
+
+                            else
+                                r_mm_units <= r_mm_units + 1;
+                            end if;
+
+                        else
+                            r_ss_tens <= r_ss_tens + 1;
+                        end if;
+
+                    else
+                        r_ss_units <= r_ss_units + 1;
+                    end if;
+
+                end if; -- not is_max
+
+            end if; -- enable
+
+        end if; -- rising_edge
+    end process;
+
+    -- Conversão para saída std_logic_vector
+    mm_tens   <= std_logic_vector(r_mm_tens);
+    mm_units  <= std_logic_vector(r_mm_units);
+    ss_tens   <= std_logic_vector(r_ss_tens);
+    ss_units  <= std_logic_vector(r_ss_units);
+
+    -- max_reached = 1 quando estiver exatamente em 59:59
+    max_reached <= '1' when (r_mm_tens  = to_unsigned(5,4) and
+                             r_mm_units = to_unsigned(9,4) and
+                             r_ss_tens  = to_unsigned(5,4) and
+                             r_ss_units = to_unsigned(9,4))
+                   else '0';
+
+end architecture rtl;

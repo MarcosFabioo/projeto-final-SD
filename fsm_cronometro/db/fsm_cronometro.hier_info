@@ -1,0 +1,20 @@
+|fsm_cronometro
+clk => state_reg~1.DATAIN
+reset_n => state_reg~3.DATAIN
+start_pulse => state_next.OUTPUTSELECT
+start_pulse => state_next.OUTPUTSELECT
+start_pulse => state_next.OUTPUTSELECT
+start_pulse => state_next.OUTPUTSELECT
+start_pulse => state_next.OUTPUTSELECT
+reset_btn => state_next.IDLE.OUTPUTSELECT
+reset_btn => state_next.OUTPUTSELECT
+reset_btn => state_next.OUTPUTSELECT
+reset_btn => state_next.OUTPUTSELECT
+reset_btn => state_next.OUTPUTSELECT
+max_reached => ~NO_FANOUT~
+enable_count <= enable_count.DB_MAX_OUTPUT_PORT_TYPE
+clear_time <= clear_time.DB_MAX_OUTPUT_PORT_TYPE
+state_debug[0] <= state_debug.DB_MAX_OUTPUT_PORT_TYPE
+state_debug[1] <= state_debug.DB_MAX_OUTPUT_PORT_TYPE
+
+

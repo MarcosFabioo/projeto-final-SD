@@ -1,0 +1,81 @@
+m255
+K3
+13
+cModel Technology
+Z0 dC:\Users\Aluno\Documents\ProjetoFinalSD\top_cronometro\simulation\qsim
+vtop_cronometro
+Z1 !s100 9C;0iBY8J[IL7Db8i@LT22
+Z2 IEZ]OU994HHdW:;3G8`IQX1
+Z3 VD<]?lnn5QXoMDVIKWGdW20
+Z4 dC:\Users\PC\Downloads\ProjetoFinalSD\ProjetoFinalSD\top_cronometro\simulation\qsim
+Z5 w1764009771
+Z6 8top_cronometro.vo
+Z7 Ftop_cronometro.vo
+L0 31
+Z8 OV;L;10.1d;51
+r1
+31
+Z9 !s90 -work|work|top_cronometro.vo|
+Z10 o-work work -O0
+!i10b 1
+!s85 0
+Z11 !s108 1764009772.667000
+Z12 !s107 top_cronometro.vo|
+!s101 -O0
+vtop_cronometro_vlg_check_tst
+!i10b 1
+Z13 !s100 :03Ke8n]RM4IjLzY?UdJY1
+Z14 I3NnT]AeQhITfS`eS@dnRT3
+Z15 V9KI1EZ99jCh6g5GAW3QmT1
+R4
+Z16 w1764009770
+Z17 8top_cronometro.vt
+Z18 Ftop_cronometro.vt
+L0 61
+R8
+r1
+!s85 0
+31
+Z19 !s108 1764009772.835000
+Z20 !s107 top_cronometro.vt|
+Z21 !s90 -work|work|top_cronometro.vt|
+!s101 -O0
+R10
+vtop_cronometro_vlg_sample_tst
+!i10b 1
+Z22 !s100 nld8P1>03aeJd3KT>b0X71
+Z23 IEcoBUg3nPLbaS0On`GPXN3
+Z24 V^IUAF=dUVSJO>in_a[[XW1
+R4
+R16
+R17
+R18
+L0 29
+R8
+r1
+!s85 0
+31
+R19
+R20
+R21
+!s101 -O0
+R10
+vtop_cronometro_vlg_vec_tst
+!i10b 1
+Z25 !s100 c`Z8kLG6UH4^76WF404NI1
+Z26 I6aO;[A0`1^c0fe[9PGiVh2
+Z27 V8AGG7^mlLeof5RMTVE[Ze0
+R4
+R16
+R17
+R18
+Z28 L0 777
+R8
+r1
+!s85 0
+31
+R19
+R20
+R21
+!s101 -O0
+R10

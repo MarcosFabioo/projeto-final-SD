@@ -1,0 +1,33 @@
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity edge_detector is
+    port (
+        clk      : in  std_logic;
+        reset_n  : in  std_logic;  -- ativo em 0
+        btn_in   : in  std_logic;  -- nível (ex: KEY filtrada)
+        pulse_out: out std_logic   -- pulso 1 ciclo em borda de descida/subida
+    );
+end entity edge_detector;
+
+architecture rtl of edge_detector is
+    signal btn_sync_0 : std_logic := '1';
+    signal btn_sync_1 : std_logic := '1';
+begin
+
+    -- Sincronizador 2 flip-flops
+    process(clk, reset_n)
+    begin
+        if reset_n = '0' then
+            btn_sync_0 <= '1';
+            btn_sync_1 <= '1';
+        elsif rising_edge(clk) then
+            btn_sync_0 <= btn_in;
+            btn_sync_1 <= btn_sync_0;
+        end if;
+    end process;
+
+    -- Exemplo: detecção de borda de descida (1 -> 0)
+    pulse_out <= '1' when (btn_sync_1 = '1' and btn_sync_0 = '0') else '0';
+
+end architecture rtl;

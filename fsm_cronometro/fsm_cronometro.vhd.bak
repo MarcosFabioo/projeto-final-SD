@@ -1,0 +1,109 @@
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity fsm_cronometro is
+    port (
+        clk        : in  std_logic;
+        reset_n    : in  std_logic;
+
+        start_pulse: in  std_logic; -- pulso de start/stop (edge_detector)
+        reset_btn  : in  std_logic; -- reset vindo do botão (já sincronizado)
+
+        max_reached: in  std_logic; -- vindo do contador (modo up)
+
+        enable_count : out std_logic;
+        clear_time   : out std_logic;
+        -- (opcional) direction   : out std_logic;
+        -- (opcional) led_run     : out std_logic;
+        -- (opcional) led_pause   : out std_logic
+        -- (opcional) led_timeup  : out std_logic
+        state_debug  : out std_logic_vector(1 downto 0) -- debug opcional
+    );
+end entity fsm_cronometro;
+
+architecture rtl of fsm_cronometro is
+
+    type t_state is (IDLE, RUN, PAUSE); -- adicione TIME_UP se quiser
+    signal state_reg, state_next : t_state;
+
+begin
+
+    --------------------------------------------------------------------
+    -- REGISTRO DE ESTADO
+    --------------------------------------------------------------------
+    process(clk, reset_n)
+    begin
+        if reset_n = '0' then
+            state_reg <= IDLE;
+        elsif rising_edge(clk) then
+            state_reg <= state_next;
+        end if;
+    end process;
+
+    --------------------------------------------------------------------
+    -- LÓGICA COMBINACIONAL DE PRÓXIMO ESTADO E SAÍDAS
+    --------------------------------------------------------------------
+    process(state_reg, start_pulse, reset_btn, max_reached)
+    begin
+        -- valores default
+        enable_count <= '0';
+        clear_time   <= '0';
+        -- direction   <= '0'; -- up
+        -- led_run     <= '0';
+        -- led_pause   <= '0';
+        -- led_timeup  <= '0';
+
+        state_next   <= state_reg;
+
+        case state_reg is
+
+            when IDLE =>
+                -- Estado inicial: tempo = 00:00 (clear_time será forçado externamente no reset ou aqui)
+                clear_time <= '1';
+                -- led_pause <= '1';
+
+                if reset_btn = '1' then
+                    state_next <= IDLE;
+                elsif start_pulse = '1' then
+                    state_next <= RUN;
+                end if;
+
+            when RUN =>
+                enable_count <= '1';
+                -- led_run <= '1';
+
+                if reset_btn = '1' then
+                    state_next <= IDLE;
+                elsif start_pulse = '1' then
+                    state_next <= PAUSE;
+                --elsif max_reached = '1' then
+                --    state_next <= IDLE;  -- ou TIME_UP, se implementar
+                end if;
+
+            when PAUSE =>
+                -- led_pause <= '1';
+                enable_count <= '0';
+
+                if reset_btn = '1' then
+                    state_next <= IDLE;
+                elsif start_pulse = '1' then
+                    state_next <= RUN;
+                end if;
+
+            -- when TIME_UP =>
+            --     led_timeup <= '1';
+            --     if reset_btn = '1' then
+            --         state_next <= IDLE;
+            --     end if;
+
+        end case;
+    end process;
+
+    -- Para debug: encode o estado em 2 bits
+    with state_reg select
+        state_debug <= "00" when IDLE,
+                       "01" when RUN,
+                       "10" when PAUSE,
+                       "11" when others;
+
+end architecture rtl;
