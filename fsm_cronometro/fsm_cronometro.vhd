@@ -19,7 +19,7 @@ end entity fsm_cronometro;
 
 architecture rtl of fsm_cronometro is
 
-    type t_state is (IDLE, RUN, PAUSE);
+    type t_state is (IDLE, RUN, PAUSE, TIME_UP);
     signal state_reg, state_next : t_state;
 
 begin
@@ -55,18 +55,28 @@ begin
                 enable_count <= '1';
 
                 if reset_btn = '1' then
-                    state_next <= IDLE;
-                elsif start_pulse = '1' then
-                    state_next <= PAUSE;
-                end if;
-
-            when PAUSE =>
+						  state_next <= IDLE;
+					 elsif max_reached = '1' then
+						  state_next <= TIME_UP;  -- chegou em 59:59 → trava
+					 elsif start_pulse = '1' then
+						  state_next <= PAUSE;
+					 end if;
+					 
+				when PAUSE =>
                 enable_count <= '0';
 
                 if reset_btn = '1' then
                     state_next <= IDLE;
                 elsif start_pulse = '1' then
                     state_next <= RUN;
+                end if;
+
+            when TIME_UP =>
+                enable_count <= '0';
+                clear_time   <= '0';
+
+                if reset_btn = '1' then
+                    state_next <= IDLE;
                 end if;
         end case;
     end process;
@@ -75,6 +85,6 @@ begin
         state_debug <= "00" when IDLE,
                        "01" when RUN,
                        "10" when PAUSE,
-                       "11" when others;
+                       "11" when TIME_UP;
 
 end architecture rtl;
